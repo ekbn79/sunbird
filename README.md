@@ -50,3 +50,7 @@ Pushes to `main` build and publish to GitHub Pages through `.github/workflows/de
 ## Prototype vs production
 
 This is a front-end prototype (Vue 3 + Vite) so it can be demonstrated from any browser without a server. The production system proposed in the EOI uses **Laravel/PHP + MySQL** with a **Vue.js** front end: the screens carry over, and `src/store.js` is replaced by the Laravel REST API with real authentication, server-side rules, encrypted storage, the USSD gateway callback and the WhatsApp Business API.
+
+## Android app (APK)
+
+`.github/workflows/android.yml` wraps the mobile app with Capacitor and builds an APK on every push to `main`. Download it from the [apk-latest release](https://github.com/ekbn79/sunbird/releases/tag/apk-latest). It is a debug-signed demo build: Android asks to allow installs from unknown sources. A Play Store release needs a signing key and store listing at go-live.

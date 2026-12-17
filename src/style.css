@@ -215,3 +215,7 @@ ul.plain { padding-left: 18px; margin: 0; }
   .app-page .phone.smart { width: 100%; height: 100vh; max-height: none; border-radius: 0; padding: 0; background: none; box-shadow: none; }
   .app-page .phone.smart > * { border-radius: 0; }
 }
+
+.demo-hint { color: #cdd8e6; font-size: 12px; margin-top: 8px; }
+.app-login { padding-top: max(30px, env(safe-area-inset-top)); }
+.app-top { padding-top: max(14px, env(safe-area-inset-top)); }

@@ -49,6 +49,7 @@ const TABS = [['home', '🏠', 'Home'], ['bills', '🧾', 'Bills'], ['family', '
           <input v-model="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" @keyup.enter="login" />
           <button @click="login">Sign in</button>
           <p v-if="err" class="error">{{ err }}</p>
+          <small class="demo-hint">Demo: Member ID SBT-0002, PIN 1234</small>
         </div>
 
         <template v-else>

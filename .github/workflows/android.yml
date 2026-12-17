@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run build
+      - name: Create Android project
+        run: npx cap add android
+      - name: Generate app icon and splash
+        run: npx capacitor-assets generate --android
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Sunbird-Medical.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sunbird-Medical-apk
+          path: Sunbird-Medical.apk
+      - name: Publish to the "apk-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest Sunbird-Medical.apk \
+            --title "Sunbird Medical Android app (demo)" \
+            --notes "Debug-signed demo build of the Sunbird Medical employee app, built from commit ${GITHUB_SHA::7}. Sign in with Member ID SBT-0002 and PIN 1234. On Android, allow installs from unknown sources to install it." \
+            --target "$GITHUB_SHA"

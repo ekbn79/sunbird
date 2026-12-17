@@ -1,0 +1,9 @@
+{
+  "appId": "mw.dividendgroup.sunbirdmedical",
+  "appName": "Sunbird Medical",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#1d3557" }
+  }
+}
