@@ -1,0 +1,11 @@
+{
+  "name": "Sunbird Medical",
+  "short_name": "Sunbird Medical",
+  "description": "Sunbird Tourism staff medical scheme: digital card, balance, bills and clinics",
+  "start_url": "./#/app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d3557",
+  "theme_color": "#1d3557",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
