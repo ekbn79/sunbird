@@ -16,7 +16,7 @@ function send(t = text.value) {
   msgs.value.push({ from: 'me', text: t, at: time() }); text.value = ''
   botSay(bot.reply(t))
 }
-const fmt = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([A-Za-z][^*\n]*?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')
+const fmt = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*([^*\s\d][^*\n]*?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>')
 onMounted(() => botSay(bot.reply('hello')))
 </script>
 

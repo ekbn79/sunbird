@@ -2,14 +2,14 @@
 // keywords so the demo needs no external AI service; in production the same
 // intents can sit behind the WhatsApp Business API, with an LLM fallback for
 // free-text questions if Sunbird wants one.
-import { db, findPerson, usage, mwk, provider, STATUS, checkEligibility, CATEGORIES, log } from '../store.js'
+import { db, findPerson, usage, mwk, provider, STATUS, checkEligibility, CATEGORIES, log, announcementsFor, notificationsFor, isRead, markRead } from '../store.js'
 
 const has = (t, ...w) => w.some(x => t.includes(x))
 
 export function createBot(memberId = null) {
   const ctx = { memberId }
   const who = () => ctx.memberId && db.members.find(m => m.id === ctx.memberId)
-  const QUICK = ['My balance', 'My bills', 'My family', 'Find a clinic', 'How do I claim?']
+  const QUICK = ['My balance', 'My bills', 'My alerts', 'Announcements', 'Find a clinic', 'How do I claim?']
 
   function needId() { return { text: 'First, what is your Sunbird Member ID? It is printed on your medical card, e.g. SBT-0002.', quick: [] } }
 
@@ -56,6 +56,18 @@ export function createBot(memberId = null) {
     }
 
     const m = who()
+    if (has(t, 'announce', 'news', 'notice', 'circular')) {
+      const as = announcementsFor({ role: 'employee', memberId: m?.id }).slice(0, 4)
+      return { text: 'Latest announcements:\n' + as.map(a => `${a.pinned ? '📌' : '•'} *${a.title}* (${a.category})\n${a.body}`).join('\n\n'), quick: QUICK }
+    }
+    if (has(t, 'alert', 'notification', 'update', 'anything new')) {
+      if (!m) return needId()
+      const me = { role: 'employee', memberId: m.id, id: 'chat' }
+      const ns = notificationsFor(me).filter(n => !isRead(me, n)).slice(0, 5)
+      markRead(me, ns)
+      if (!ns.length) return { text: 'You have no new alerts. I will message you here when a bill for your family is submitted, approved, rejected or paid.', quick: QUICK }
+      return { text: 'Your new alerts:\n' + ns.map(n => `🔔 *${n.title}*\n${n.body}`).join('\n\n'), quick: QUICK }
+    }
     if (has(t, 'balance', 'remaining', 'left', 'how much', 'used')) {
       if (!m) return needId()
       const u = usage(m.id)

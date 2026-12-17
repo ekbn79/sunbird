@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import { db, session, mwk, STATUS, visibleClaims, usage, findPerson, provider } from '../store.js'
+import { db, session, mwk, STATUS, visibleClaims, usage, findPerson, provider, pendingTasks, announcementsFor } from '../store.js'
 import StatusPill from '../components/StatusPill.vue'
 import BarList from '../components/BarList.vue'
 import MemberCard from '../components/MemberCard.vue'
@@ -20,11 +20,27 @@ const byHotel = computed(() => {
 const byStatus = computed(() => Object.keys(STATUS).map(k => ({ label: STATUS[k], value: claims.value.filter(c => c.status === k).length })))
 const me = computed(() => role.value === 'employee' ? db.members.find(m => m.id === session.user.memberId) : null)
 const myUsage = computed(() => me.value ? usage(me.value.id) : null)
+const tasks = computed(() => pendingTasks(session.user))
+const anns = computed(() => announcementsFor(session.user).slice(0, 3))
 const recent = computed(() => claims.value.slice().sort((a, b) => b.submitted.localeCompare(a.submitted)).slice(0, 6))
 </script>
 
 <template>
   <h1>Welcome, {{ session.user.name.split(' ')[0] === 'Dr.' ? session.user.name : session.user.name.split(' ')[0] }}</h1>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>🔔 Needs your action</h3>
+      <div class="tasks">
+        <router-link v-for="t in tasks" :key="t.text" :to="t.link" class="task" :class="t.level"><b v-if="t.count">{{ t.count }}</b> {{ t.text }} →</router-link>
+        <p v-if="!tasks.length" class="muted">You are up to date. Nothing is waiting on you.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="head"><h3>📢 Announcements</h3><router-link to="/announcements">All →</router-link></div>
+      <div v-for="a in anns" :key="a.id" class="ann-mini"><small>{{ a.pinned ? '📌 ' : '' }}{{ a.category }} · {{ new Date(a.at).toLocaleDateString() }}</small><b>{{ a.title }}</b></div>
+    </div>
+  </div>
 
   <template v-if="me">
     <div class="grid2">

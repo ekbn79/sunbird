@@ -3,7 +3,7 @@
 // in production it calls the Laravel API and can be wrapped for Play Store / App
 // Store with Capacitor.
 import { ref, computed } from 'vue'
-import { db, findPerson, usage, mwk, provider, STATUS, log } from '../store.js'
+import { db, findPerson, usage, mwk, provider, STATUS, log, notificationsFor, announcementsFor, pendingTasks, markRead, isRead } from '../store.js'
 import MemberCard from '../components/MemberCard.vue'
 import ChatBot from './ChatBot.vue'
 
@@ -25,7 +25,15 @@ function login() {
 }
 function logout() { memberId.value = ''; sessionStorage.removeItem('sunbird-app-member'); tab.value = 'home' }
 const pct = computed(() => u.value ? Math.min(100, Math.round(u.value.used / u.value.limit * 100)) : 0)
-const TABS = [['home', '🏠', 'Home'], ['bills', '🧾', 'Bills'], ['family', '👪', 'Family'], ['clinics', '🏥', 'Clinics'], ['help', '💬', 'Help']]
+const TABS = [['home', '🏠', 'Home'], ['bills', '🧾', 'Bills'], ['family', '👪', 'Family'], ['news', '📢', 'News'], ['clinics', '🏥', 'Clinics'], ['help', '💬', 'Help']]
+const me = computed(() => m.value ? { id: 'app', role: 'employee', memberId: m.value.id } : null)
+const notes = computed(() => me.value ? notificationsFor(me.value) : [])
+const unread = computed(() => notes.value.filter(n => !isRead(me.value, n)))
+const anns = computed(() => me.value ? announcementsFor(me.value) : [])
+const alerts = computed(() => me.value ? pendingTasks(me.value).filter(t => t.level === 'urgent') : [])
+const showNotes = ref(false)
+function openNotes() { showNotes.value = !showNotes.value }
+function readAll() { markRead(me.value, unread.value) }
 </script>
 
 <template>
@@ -53,9 +61,16 @@ const TABS = [['home', '🏠', 'Home'], ['bills', '🧾', 'Bills'], ['family', '
         </div>
 
         <template v-else>
-          <div class="app-top"><div><small>Muli bwanji,</small><b>{{ m.name.split(' ')[0] }}</b></div><button class="ghost sm" @click="logout">Sign out</button></div>
+          <div class="app-top"><div><small>Muli bwanji,</small><b>{{ m.name.split(' ')[0] }}</b></div><div class="topbtns"><button class="ghost sm bell" @click="openNotes">🔔<span v-if="unread.length" class="bcount">{{ unread.length }}</span></button><button class="ghost sm" @click="logout">Sign out</button></div></div>
+          <div v-if="showNotes" class="app-notes">
+            <div class="row-h"><b>Notifications</b><a href="#" @click.prevent="readAll">Mark all read</a></div>
+            <div v-for="n in notes.slice(0, 15)" :key="n.id" class="note" :class="[n.level, { unread: !isRead(me, n) }]" @click="markRead(me, [n])"><b>{{ n.title }}</b><span>{{ n.body }}</span><small>{{ new Date(n.at).toLocaleDateString() }}</small></div>
+            <p v-if="!notes.length" class="muted">No notifications yet.</p>
+          </div>
           <div class="app-body">
             <template v-if="tab === 'home'">
+              <div v-for="a in alerts" :key="a.text" class="app-alert">⚠ {{ a.text }}</div>
+              <div v-if="anns[0]" class="app-ann" @click="tab = 'news'"><small>📢 {{ anns[0].category }}</small><b>{{ anns[0].title }}</b></div>
               <MemberCard :member="m" :person="m" />
               <div class="acard">
                 <small>Family balance {{ new Date().getFullYear() }}</small>
@@ -86,6 +101,14 @@ const TABS = [['home', '🏠', 'Home'], ['bills', '🧾', 'Bills'], ['family', '
                 <div v-if="cardFor === p.id" class="mt"><MemberCard :member="m" :person="p" /></div>
               </div>
               <p class="muted tiny">Tap a person to show their card. Changes to dependants are made through HR.</p>
+            </template>
+
+            <template v-if="tab === 'news'">
+              <h3>Announcements</h3>
+              <div v-for="a in anns" :key="a.id" class="acard ann-m" :class="{ pinned: a.pinned }">
+                <small>{{ a.pinned ? '📌 ' : '' }}{{ a.category }} · {{ new Date(a.at).toLocaleDateString() }}</small>
+                <b>{{ a.title }}</b><p>{{ a.body }}</p>
+              </div>
             </template>
 
             <template v-if="tab === 'clinics'">

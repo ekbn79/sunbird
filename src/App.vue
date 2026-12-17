@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { session, ROLE_LABEL, db } from './store.js'
+import NotificationBell from './components/NotificationBell.vue'
 
 const router = useRouter()
 const NAV = [
@@ -12,6 +13,7 @@ const NAV = [
   { to: '/claims', label: 'Medical Bills', icon: '🧾', badge: true },
   { to: '/payments', label: 'Payments', icon: '₭', roles: ['accounts', 'admin'] },
   { to: '/providers', label: 'Hospitals & Clinics', icon: '🏥', roles: ['admin', 'hr', 'accounts'] },
+  { to: '/announcements', label: 'Announcements', icon: '📢' },
   { to: '/reports', label: 'Reports', icon: '📊', roles: ['admin', 'hr', 'accounts'] },
   { to: '/admin', label: 'Administration', icon: '⚙', roles: ['admin'] },
 ]
@@ -46,6 +48,7 @@ async function logout() { await router.push('/login'); session.user = null }
       <header>
         <div></div>
         <div class="who">
+          <NotificationBell />
           <div><b>{{ session.user.name }}</b><small>{{ ROLE_LABEL[session.user.role] }}</small></div>
           <button class="ghost" @click="logout">Switch user</button>
         </div>

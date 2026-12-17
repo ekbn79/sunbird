@@ -3,7 +3,7 @@
 // Airtel Malawi / TNM USSD gateway callback (POST sessionId, phoneNumber, text)
 // and returns "CON …" to continue or "END …" to close the session.
 import { ref, nextTick } from 'vue'
-import { db, findPerson, usage, mwk, provider, verify, STATUS, log } from '../store.js'
+import { db, findPerson, usage, mwk, provider, verify, STATUS, log, announcementsFor, notificationsFor, isRead, markRead } from '../store.js'
 
 const CODE = '*384*77#'
 const PIN = '1234'
@@ -14,7 +14,7 @@ const inp = ref(null)
 function con(t) { screen.value = t; ended.value = false; input.value = ''; nextTick(() => inp.value?.focus()) }
 function end(t) { screen.value = t; ended.value = true; active.value = false; st.step = 'idle' }
 
-const MAIN = 'Sunbird Staff Medical\n1. Check balance\n2. My family\n3. Status of my bills\n4. Find a hospital/clinic\n5. Verify a patient (hospitals)\n0. Exit'
+const MAIN = 'Sunbird Staff Medical\n1. Check balance\n2. My family\n3. Status of my bills\n4. Find a hospital/clinic\n5. Verify a patient (hospitals)\n6. Announcements\n7. My alerts\n0. Exit'
 
 function dial() {
   if (dialed.value.replace(/\s/g, '') !== CODE) { end(`Unknown USSD code. Dial ${CODE}`); return }
@@ -59,6 +59,18 @@ function send() {
       return con('Choose town:\n' + towns.map((t, i) => `${i + 1}. ${t}`).join('\n'))
     }
     if (v === '5') { st.step = 'verify'; return con('Enter patient Member ID\nto verify (e.g. SBT-0002-02):') }
+    if (v === '6') {
+      st.anns = announcementsFor({ role: 'employee', memberId: m.id }).slice(0, 4)
+      st.step = 'ann'
+      return con('Announcements:\n' + st.anns.map((a, i) => `${i + 1}. ${a.title.slice(0, 32)}`).join('\n') + '\nReply with a number to read')
+    }
+    if (v === '7') {
+      const me = { role: 'employee', memberId: m.id, id: 'ussd' }
+      const ns = notificationsFor(me).filter(n => !isRead(me, n)).slice(0, 3)
+      markRead(me, ns)
+      if (!ns.length) return end('You have no new alerts.')
+      return end('New alerts:\n' + ns.map(n => '- ' + n.title).join('\n'))
+    }
     if (v === '0') return end('Thank you for using Sunbird Staff Medical.')
     return con('Invalid choice.\n' + MAIN)
   }
@@ -66,6 +78,11 @@ function send() {
     const t = st.towns[Number(v) - 1]
     if (!t) return end('Invalid choice.')
     return end(`Approved providers in ${t}:\n` + db.providers.filter(p => p.town === t && p.status === 'Active').map(p => `- ${p.name}`).join('\n'))
+  }
+  if (s === 'ann') {
+    const a = st.anns[Number(v) - 1]
+    if (!a) return end('Invalid choice.')
+    return end(`${a.category.toUpperCase()}\n${a.title}\n${a.body.slice(0, 120)}${a.body.length > 120 ? '…' : ''}`)
   }
   if (s === 'verify') {
     const r = verify(v, 'P1')
@@ -81,7 +98,7 @@ function key(k) { if (active.value) input.value += k; else dialed.value += k }
   <div class="chan-page">
     <div class="chan-info">
       <h1>USSD channel</h1>
-      <p>Staff without smartphones or data bundles can dial <b class="mono">{{ CODE }}</b> on any phone, on Airtel or TNM, to check their balance, see their covered family, follow their bills and find an approved clinic. Hospitals can also verify a patient by USSD when their internet is down.</p>
+      <p>Staff without smartphones or data bundles can dial <b class="mono">{{ CODE }}</b> on any phone, on Airtel or TNM, to check their balance, see their covered family, follow their bills, find an approved clinic, read announcements and get their alerts. Hospitals can also verify a patient by USSD when their internet is down.</p>
       <h3>Try it</h3>
       <ol>
         <li>Dial <b class="mono">{{ CODE }}</b> and press call.</li>
